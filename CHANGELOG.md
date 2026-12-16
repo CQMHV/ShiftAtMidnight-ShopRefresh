@@ -4,8 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Hosts can set a price increase per successful extra refresh. The default price rises from $50 to $70, then $90. The whole team shares the count until the next shift. Set the increase to $0 for a fixed price.
+
 ### Changed
 
+- All players must update together. The multiplayer message now tracks cumulative spending with a 64-bit value.
 - Settings, mode options and shop alerts follow all nine game languages. Keep `ShopRefresh.Localization.json` beside the plugin DLL.
 - Configuration keys and mode values now use fixed English identifiers. Previous settings do not carry over. Check the host settings before starting a shift.
 

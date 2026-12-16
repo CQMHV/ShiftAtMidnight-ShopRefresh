@@ -22,9 +22,10 @@ public sealed class ShopRefresh : BasePlugin
     static ModLocalizer text;
     static string L(string key) => text.GetLocalizedText(key);
     static ConfigEntry<string> mode;
-    static ConfigEntry<int> price, initial;
+    static ConfigEntry<int> price, increment, initial;
     static PurchaseManager current;
     static bool initialized, busy, warned;
+    static int shift, extraRefreshes;
     static float blockedUntil, nextTick;
     static int shown = -1;
     static string label;
@@ -52,9 +53,11 @@ public sealed class ShopRefresh : BasePlugin
         mode = Config.Bind(group, "RefreshMode", Paid, new ConfigDescription(L("modeHelp"),
             new AcceptableValueList<string>(Modes)));
         price = Config.Bind(group, "ExtraPrice", 50, new ConfigDescription(L("priceHelp"), new IntegerInput(10000)));
+        increment = Config.Bind(group, "PriceIncrement", 20, new ConfigDescription(L("incrementHelp"), new IntegerInput(10000)));
         initial = Config.Bind(group, "StartingRefreshes", 3, new ConfigDescription(L("initialHelp"), new IntegerInput(999)));
         text.RegisterConfigDescription(mode, "modeHelp");
         text.RegisterConfigDescription(price, "priceHelp");
+        text.RegisterConfigDescription(increment, "incrementHelp");
         text.RegisterConfigDescription(initial, "initialHelp");
         ModSettingsRegistry.Register(Id, new ModSettingsModOptions {
             Name = "ShopRefresh", Description = "The host sets the refresh rules. Your settings apply when you host.", Version = "1.0.1" });
@@ -73,9 +76,12 @@ public sealed class ShopRefresh : BasePlugin
 
     // ModSettingsMenu localizes descriptions but uses the raw key and values for controls.
     // Only change our visual labels. The dropdown listener stores the original value by index.
+    static string RowKey(ConfigEntryBase entry) => entry == mode ? "mode" : entry == price ? "price" :
+        entry == increment ? "increment" : entry == initial ? "initial" : null;
+
     static void LocalizeRow(GameObject __0, ConfigEntryBase __1)
     {
-        string key = __1 == mode ? "mode" : __1 == price ? "price" : __1 == initial ? "initial" : null;
+        string key = RowKey(__1);
         if (key == null) return;
         var ui = typeof(ModSettingsRegistry).Assembly.GetType("ModSettingsMenu.Runtime.NativeUi", true);
         AccessTools.Method(ui, "SetRowTitle").Invoke(null, new object[] { __0, L(key) });
@@ -113,7 +119,7 @@ public sealed class ShopRefresh : BasePlugin
 
     static int Quote() => !current || !current.HasStateAuthority ? remoteQuote : mode.Value switch
     {
-        Paid => Math.Clamp(price.Value, 0, 10000),
+        Paid => (int)Math.Min(int.MaxValue, price.Value + (long)extraRefreshes * increment.Value),
         Free => 0,
         _ => -1
     };
@@ -134,14 +140,18 @@ public sealed class ShopRefresh : BasePlugin
                 shown = -1;
                 label = null;
             }
-            Sync(p);
             var day = CurrentDayManager.Instance;
-            if (!initialized && p.HasStateAuthority && day && day.alreadySetUpDay && !day._waitingOnNetworkSpawn)
+            if (p.HasStateAuthority && day && day.alreadySetUpDay && !day._waitingOnNetworkSpawn &&
+                (!initialized || shift != day.curDay))
             {
                 initialized = true;
+                shift = day.curDay;
+                extraRefreshes = 0;
+                lastPrice = -2;
                 if (mode.Value == Custom)
                     p.Rpc_SetRefreshesForAllClients(Math.Clamp(initial.Value, 0, 999));
             }
+            Sync(p);
             int remaining = SaveManager.Instance.refreshes;
             int cost = remaining > 0 ? -1 : Quote();
             if (cost >= 0)
@@ -196,9 +206,12 @@ public sealed class ShopRefresh : BasePlugin
     static void Buy(PurchaseManager p, int cost)
     {
         var save = SaveManager.Instance;
+        var day = CurrentDayManager.Instance;
+        if (!initialized || !day || day.curDay != shift || !day.alreadySetUpDay || day._waitingOnNetworkSpawn) return;
         if (busy || Time.unscaledTime < blockedUntil || !p.refreshBTN.interactable ||
             (p.eodBus && p.eodBus.activeInHierarchy) || save.refreshes > 0 ||
             cost < 0 || cost != Quote() || (cost > 0 && !(save.money >= cost))) return;
+        bool countsForPrice = mode.Value == Paid;
         busy = true;
         try
         {
@@ -212,7 +225,10 @@ public sealed class ShopRefresh : BasePlugin
                 save.money -= cost;
                 totalSpent += cost;
             }
-            Broadcast(State, Quote());
+            if (countsForPrice) extraRefreshes++;
+            lastPrice = Quote();
+            Broadcast(State, lastPrice);
+            Tick();
             p.LoadTotalBalance();
         }
         finally { busy = false; }
@@ -222,7 +238,9 @@ public sealed class ShopRefresh : BasePlugin
     const int Magic = 0x31524853;
     static NetworkRunner runner;
     static NetworkEvents events;
-    static int remoteQuote = -1, revision, lastPrice, totalSpent;
+    static int remoteQuote = -1, revision, lastPrice;
+    // The cumulative cost of successive refreshes can exceed a 32-bit balance delta.
+    static long totalSpent;
     static bool connected, changedMode;
     static float retry;
     static readonly System.Collections.Generic.HashSet<int> peers = new();
@@ -261,7 +279,9 @@ public sealed class ShopRefresh : BasePlugin
         current = null;
         events = null;
         changedMode = connected = false;
-        retry = revision = totalSpent = 0;
+        retry = revision = 0;
+        totalSpent = 0;
+        extraRefreshes = 0;
         remoteQuote = lastPrice = -1;
         peers.Clear();
     }
@@ -298,7 +318,7 @@ public sealed class ShopRefresh : BasePlugin
 
     static void Send(PlayerRef player, int kind, int value)
     {
-        byte[] data = new byte[24];
+        byte[] data = new byte[28];
         BitConverter.TryWriteBytes(data.AsSpan(), Magic);
         BitConverter.TryWriteBytes(data.AsSpan(4), current.Object.Id.Raw);
         BitConverter.TryWriteBytes(data.AsSpan(8), kind);
@@ -316,8 +336,8 @@ public sealed class ShopRefresh : BasePlugin
         if (!events || __instance.Pointer != events.Pointer) return true;
         try
         {
-            if (__0 != runner || !Live(current) || __3 == null || __3.Count != 24) return false;
-            var data = new byte[24];
+            if (__0 != runner || !Live(current) || __3 == null || __3.Count != 28) return false;
+            var data = new byte[28];
             var buffer = __3.Array;
             int offset = __3.Offset;
             for (int i = 0; i < data.Length; i++) data[i] = buffer[offset + i];
@@ -337,12 +357,12 @@ public sealed class ShopRefresh : BasePlugin
             }
             else if (!runner.IsServer && !current.HasStateAuthority && sequence >= revision)
             {
-                if (kind != State || value < -1 || value > 10000) return false;
-                int spent = BitConverter.ToInt32(data, 20);
-                if (spent < totalSpent || spent > 10000L * sequence) return false;
+                if (kind != State || value < -1) return false;
+                long spent = BitConverter.ToInt64(data, 20);
+                if (spent < totalSpent || spent > (long)int.MaxValue * sequence) return false;
                 // A new guest already received the current balance from the game's save sync.
-                int delta = connected ? spent - totalSpent : 0;
-                if (delta > 10000L * (sequence - revision)) return false;
+                long delta = connected ? spent - totalSpent : 0;
+                if (delta > (long)int.MaxValue * (sequence - revision)) return false;
                 connected = true;
                 remoteQuote = value;
                 revision = sequence;
@@ -352,6 +372,7 @@ public sealed class ShopRefresh : BasePlugin
                     SaveManager.Instance.money -= delta;
                     current.LoadTotalBalance();
                 }
+                Tick();
             }
         }
         catch (Exception ex) { Warn(ex); }

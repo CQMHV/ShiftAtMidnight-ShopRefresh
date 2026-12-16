@@ -53,7 +53,7 @@ if (!$Version.Contains('-')) {
         name = 'ShopRefresh'
         version_number = $Version
         website_url = 'https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh'
-        description = 'Spend $50 per extra shop refresh after free rolls run out. Hosts can change the price or set fixed or unlimited rolls. All players need this mod.'
+        description = 'Extra shop refreshes start at $50 and rise by $20 each time until the next shift. Hosts can adjust both amounts. All players need this mod.'
         dependencies = @('BepInEx-BepInExPack_IL2CPP-6.0.788', 'Ice_Box_Studio_SAM-ModSettingsMenu-1.1.0', 'Ice_Box_Studio_SAM-ShiftAtMidnightLocalizationAPI-1.0.0')
     } | ConvertTo-Json
     $packages.Thunderstore = Write-ModArchive (Join-Path $OutputDirectory "CQMHV-ShopRefresh-$Version.zip") ($install + [ordered]@{

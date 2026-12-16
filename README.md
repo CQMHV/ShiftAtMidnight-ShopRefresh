@@ -2,7 +2,7 @@
 
 [Simplified Chinese](https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/blob/main/README.zh-CN.md) · [Changelog](https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/blob/main/CHANGELOG.md)
 
-Keep using the shop's refresh button after the free rolls run out. By default, each extra refresh costs **$50 from the shared store balance**. The price appears in place of the remaining count. Insufficient funds leave the shop unchanged.
+Keep using the shop's refresh button after the regular rolls run out. The first extra refresh costs **$50** from the shared store balance. Each successful extra refresh adds **$20** to the next price by default. The button shows the next price.
 
 **Install the same version on every player's PC.** The host sets the rules. Guests can refresh the shop at the host's price. Overtime is optional.
 
@@ -21,10 +21,14 @@ Type a whole number in the price or count field and click outside it to save. En
 
 | Mode | Effect |
 | --- | --- |
-| Pay after free refreshes | Keep vanilla rolls, then pay per refresh. Set **Extra refresh price** to $0–$10,000. Zero makes extra rolls free. |
+| Pay after free refreshes | Use regular rolls first. Set **Base refresh price** and **Price increase** independently from $0 to $10,000. |
 | Game default | Stop when vanilla rolls run out. |
 | Custom limit | Set **Starting refreshes per shift** to 0–999 before the shift starts. The default is 3. No paid rolls after that. |
 | Unlimited | Keep refreshing for free. |
+
+Everyone shares one extra refresh count per shift. The price resets at the start of each shift. Regular rolls, including newly acquired ones, always come first and leave the price unchanged. Changing either setting recalculates the next price using the current count.
+
+Set the increase to $0 for a fixed price. With a $0 base and a $20 increase, the first extra refresh is free, then $20, $40 and so on. Set both to $0 to keep all extras free.
 
 Guest settings only take effect when that player hosts. The config file is `BepInEx/config/CQMHV.ShiftAtMidnight.ShopRefresh.cfg`.
 

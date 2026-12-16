@@ -3,7 +3,7 @@ $languages = 'ENGLISH','FRENCH','RUSSIAN','GERMAN','SPANISH','JAPANESE','SIMPLIF
 $catalog = Get-Content -Raw -Encoding utf8 "$PSScriptRoot/ShopRefresh.Localization.json" | ConvertFrom-Json -AsHashtable
 $source = Get-Content -Raw -Encoding utf8 "$PSScriptRoot/ShopRefresh.cs"
 $keys = @([regex]::Matches($source, 'L\("([^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
-$keys += 'mode','price','initial','Original','Paid','Custom','Unlimited'
+$keys += 'mode','price','increment','initial','Original','Paid','Custom','Unlimited'
 foreach ($language in $languages) {
     $strings = $catalog[$language]
     if (!$strings -or $strings.Count -ne $keys.Count) { throw "Wrong translation count for $language" }
@@ -78,7 +78,7 @@ namespace Il2CppInterop.Runtime.InteropTypes.Arrays{public class Il2CppStructArr
 namespace Il2CppSystem{public class ArraySegment<T>{public T[] Array;public int Count=>Array.Length;public int Offset=>0;}namespace Collections{public interface IEnumerator{bool MoveNext();}}}
 namespace Fusion{
  public struct PlayerRef{public int PlayerId;public bool IsRealPlayer=>PlayerId>=0;public static bool operator==(PlayerRef a,PlayerRef b)=>a.PlayerId==b.PlayerId;public static bool operator!=(PlayerRef a,PlayerRef b)=>!(a==b);public override bool Equals(object x)=>x is PlayerRef p && p==this;public override int GetHashCode()=>PlayerId;}
- public class Players:Il2CppSystem.Collections.IEnumerator{public Players GetEnumerator(){n=0;return this;} public T Cast<T>()=> (T)(object)this;int n;public bool MoveNext()=>++n==1;public PlayerRef Current=>new PlayerRef{PlayerId=2};}
+ public class Players:Il2CppSystem.Collections.IEnumerator{public Players GetEnumerator(){n=0;return this;} public T Cast<T>()=> (T)(object)this;int n;public bool MoveNext()=>++n<=2;public PlayerRef Current=>new PlayerRef{PlayerId=n+1};}
  public class NetworkRunner:UnityEngine.Object{
  public Players ActivePlayers=new Players();public bool IsRunning=true,IsServer=true;public PlayerRef LocalPlayer;public NetworkConfiguration Config=new NetworkConfiguration();
  public NetworkEvents handler;public byte[] packet;
@@ -95,7 +95,7 @@ namespace Fusion{
 public class Computer:UnityEngine.Object{public static Computer Instance=new Computer();}
 public class SaveManager:UnityEngine.Object{public static SaveManager Instance=new SaveManager();public float money=100;public int refreshes;}
 public class StoreManager:UnityEngine.Object{public static StoreManager Instance=new StoreManager();public void SetAlert(string t,string c){}}
-public class CurrentDayManager:UnityEngine.Object{public static CurrentDayManager Instance=new CurrentDayManager();public bool alreadySetUpDay=true,_waitingOnNetworkSpawn;}
+public class CurrentDayManager:UnityEngine.Object{public static CurrentDayManager Instance=new CurrentDayManager();public int curDay=1;public bool alreadySetUpDay=true,_waitingOnNetworkSpawn;}
 public class PurchaseManager:UnityEngine.Object{
  public static PurchaseManager Instance=new PurchaseManager();
  public UnityEngine.Object Object=>this;public NetworkRunner Runner=new NetworkRunner();
@@ -103,14 +103,15 @@ public class PurchaseManager:UnityEngine.Object{
  public int count;public bool HasStateAuthority=>Runner.IsServer;
  public void Rpc_SetRefreshesForAllClients(int x){SaveManager.Instance.refreshes=x;}
  public void TryRefresh(){}public void Update(){}public void LoadTotalBalance(){}
- public void Rpc_Refresh(){count++;refreshBTN.interactable=false;}
+ public bool reject;
+ public void Rpc_Refresh(){if(reject)return;count++;refreshBTN.interactable=false;}
 }
 public static class TestShop {
  static PurchaseManager p=>PurchaseManager.Instance;
  static NetworkRunner r=>p.Runner;
  static SaveManager s=>SaveManager.Instance;
  static void check(bool ok,string what){if(!ok)throw new Exception(what);}
- static void recv(byte[] bytes){typeof(ShopRefresh).GetMethod("Receive",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{r.handler,r,new PlayerRef{PlayerId=2},new Il2CppSystem.ArraySegment<byte>{Array=bytes}});}
+ static void recv(byte[] bytes,int player=2){typeof(ShopRefresh).GetMethod("Receive",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{r.handler,r,new PlayerRef{PlayerId=player},new Il2CppSystem.ArraySegment<byte>{Array=bytes}});}
  static bool click()=>(bool)typeof(ShopRefresh).GetMethod("BeforeRefresh",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{p});
  public static void Run(){
  var plugin=new ShopRefresh();plugin.Load();
@@ -125,10 +126,13 @@ public static class TestShop {
  localize.Invoke(null,new object[]{row,new ConfigEntry<int>()});
  check(row.text=="fr.mode","unrelated mod");
  var price=(ConfigEntry<int>)plugin.Config.entries["ExtraPrice"];
+ var increment=(ConfigEntry<int>)plugin.Config.entries["PriceIncrement"];
+ localize.Invoke(null,new object[]{row,increment});
+ check(increment.Value==20&&row.text=="fr.increment","increment setting");
  check(mode.Rule is AcceptableValueList<string>,"mode selector");
- foreach(var key in new[]{"ExtraPrice","StartingRefreshes"}){
+ foreach(var key in new[]{"ExtraPrice","PriceIncrement","StartingRefreshes"}){
     var rule=(AcceptableValueBase)((ConfigEntry<int>)plugin.Config.entries[key]).Rule;
-    int max=key=="ExtraPrice"?10000:999;
+    int max=key=="StartingRefreshes"?999:10000;
     check(rule.GetType().GetProperty("MinValue")==null && rule.GetType().GetProperty("MaxValue")==null,"editable row");
     check(rule.IsValid(0)&&rule.IsValid(max)&&!rule.IsValid(-1)&&!rule.IsValid(max+1)&&!rule.IsValid("abc"),"validation");
     check((int)rule.Clamp(-1)==0&&(int)rule.Clamp(37)==37&&(int)rule.Clamp(max+1)==max,"integer bounds");
@@ -138,12 +142,20 @@ public static class TestShop {
  s.money=49;check(!click()&&p.count==0,"poor");
  p.eodBus.activeInHierarchy=true;s.money=50;check(!click()&&p.count==0,"closed");
  p.eodBus.activeInHierarchy=false;check(!click()&&s.money==0&&p.count==1,"exact");
- Time.unscaledTime+=2;p.refreshBTN.interactable=true;price.Value=0;ShopRefresh.Tick();
+ check(p.refreshesText.text=="$70","price after first extra");
+ Time.unscaledTime+=2;p.refreshBTN.interactable=true;price.Value=0;CurrentDayManager.Instance.curDay++;ShopRefresh.Tick();
  check(p.refreshesText.text=="fr.free","free label");
  LocalizationApi.Language="en";ShopRefresh.Tick();
  check(p.refreshesText.text=="en.free"&&!click()&&s.money==0&&p.count==2,"free");
+ check(p.refreshesText.text=="$20","free first extra still increments");
  Time.unscaledTime+=2;p.refreshBTN.interactable=true;mode.Value="Original";ShopRefresh.Tick();check(click()&&p.count==2,"original");
  mode.Value="Unlimited";price.Value=100;ShopRefresh.Tick();check(!click()&&p.count==3,"unlimited");
+ mode.Value="Paid";ShopRefresh.Tick();check(p.refreshesText.text=="$120","unlimited does not increment");
+ Time.unscaledTime+=2;p.refreshBTN.interactable=true;s.money=500;p.reject=true;
+ check(!click()&&s.money==500&&p.refreshesText.text=="$120","rejected refresh");
+ p.reject=false;increment.Value=0;ShopRefresh.Tick();
+ check(!click()&&s.money==400&&p.refreshesText.text=="$100","fixed price");
+ increment.Value=20;
  mode.Value="Custom";PurchaseManager.Instance=new PurchaseManager();ShopRefresh.Tick();check(s.refreshes==3,"custom");
  s.refreshes=0;ShopRefresh.Tick();check(click()&&s.refreshes==0,"no reset");
  mode.Value="Paid";s.money=200;price.Value=50;
@@ -152,12 +164,27 @@ public static class TestShop {
  PurchaseManager.Instance=new PurchaseManager();r.IsServer=false;price.Value=0;ShopRefresh.Tick();recv(state);ShopRefresh.Tick();
  check(p.refreshesText.text=="$50"&&!click()&&p.count==0,"guest");var ask=r.packet;
  PurchaseManager.Instance=new PurchaseManager();price.Value=50;ShopRefresh.Tick();recv(hello);
+ recv(hello,3);
  var invalid=(byte[])ask.Clone();invalid[16]=0;recv(invalid);check(p.count==0,"stale price");recv(ask);
- var paid=r.packet;Time.unscaledTime+=3;p.refreshBTN.interactable=true;recv(ask);check(p.count==1&&s.money==150,"duplicate");
+ var paid=r.packet;check(BitConverter.ToInt32(paid,16)==70,"broadcast next price");
+ Time.unscaledTime+=3;p.refreshBTN.interactable=true;recv(ask,3);recv(ask);check(p.count==1&&s.money==150,"concurrent old quote and duplicate");
  price.Value=75;ShopRefresh.Tick();var changed=r.packet;
  PurchaseManager.Instance=new PurchaseManager();r.IsServer=false;s.money=200;ShopRefresh.Tick();recv(state);recv(changed);recv(paid);recv(paid);ShopRefresh.Tick();
- check(s.money==150&&p.refreshesText.text=="$75","out of order");
+ check(s.money==150&&p.refreshesText.text=="$95","out of order");
  PurchaseManager.Instance=new PurchaseManager();r.IsServer=false;ShopRefresh.Tick();recv(changed);check(s.money==150,"late join");
+ check(p.refreshesText.text=="$95","late join price");
+ PurchaseManager.Instance=new PurchaseManager();price.Value=50;increment.Value=20;s.money=300;
+ ShopRefresh.Tick();check(!click()&&s.money==250,"first extra");
+ Time.unscaledTime+=2;p.refreshBTN.interactable=true;s.refreshes=3;ShopRefresh.Tick();
+ check(click()&&p.refreshesText.text=="x3"&&s.money==250,"native charges restored");
+ s.refreshes=0;ShopRefresh.Tick();check(p.refreshesText.text=="$70"&&!click()&&s.money==180&&p.refreshesText.text=="$90","resume progression");
+ Time.unscaledTime+=2;p.refreshBTN.interactable=true;CurrentDayManager.Instance.curDay++;ShopRefresh.Tick();
+ check(p.refreshesText.text=="$50","new shift");
+ increment.Value=10000;price.Value=10000;s.money=50000;ShopRefresh.Tick();recv(hello);var highStart=r.packet;
+ check(!click()&&p.refreshesText.text=="$20000","price above input limit");
+ Time.unscaledTime+=2;p.refreshBTN.interactable=true;check(!click()&&s.money==20000,"high price charge");var highEnd=r.packet;
+ PurchaseManager.Instance=new PurchaseManager();r.IsServer=false;s.money=50000;ShopRefresh.Tick();recv(highStart);recv(highEnd);ShopRefresh.Tick();
+ check(s.money==20000&&p.refreshesText.text=="$30000","high price guest sync");
  plugin.Unload();
  }
 }
