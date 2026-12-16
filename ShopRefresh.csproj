@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <NuGetAudit>false</NuGetAudit>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(BepRoot)/core/0Harmony.dll;$(BepRoot)/core/BepInEx.Core.dll;$(BepRoot)/core/BepInEx.Unity.IL2CPP.dll;$(BepRoot)/core/Il2CppInterop.Runtime.dll;$(BepRoot)/core/Il2CppInterop.Common.dll;$(BepRoot)/plugins/ModSettingsMenu/ModSettingsMenu.dll" Private="false" />
+    <Interop Include="Assembly-CSharp;Fusion.Runtime;Fusion.Common;Fusion.Sockets;Il2Cppmscorlib;Il2CppSystem;UnityEngine.CoreModule;UnityEngine.UI;Unity.TextMeshPro" />
+    <Reference Include="@(Interop->'$(BepRoot)/interop/%(Identity).dll')" Private="false" />
+  </ItemGroup>
+</Project>
