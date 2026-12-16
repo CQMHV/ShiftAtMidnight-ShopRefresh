@@ -17,6 +17,8 @@ Verify that `BepInEx/plugins/ShopRefresh/ShopRefresh.dll` exists and the BepInEx
 
 Open **Mod Settings → 商店刷新 → 房主设置**. The in-game labels are in Simplified Chinese. Choose a mode under **刷新模式**.
 
+Type a whole number in the price or count field and click outside it to save. Enter prices as digits only, without a dollar sign or commas.
+
 | Mode | Effect |
 | --- | --- |
 | 用完后购买 | Keep vanilla rolls, then pay per refresh. Set 额外刷新价格 to $0–$10,000. Zero makes extra rolls free. |

@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-17
+
+### Changed
+
+- Hosts can now type the extra refresh price ($0–$10,000) and the initial refresh count (0–999) directly in Mod Settings → 商店刷新 → 房主设置. Click outside the field to save.
+- Existing values are preserved. The mode selector stays a dropdown.
+
 ## [1.0.0] - 2026-12-17
 
 ### Added
@@ -18,5 +25,6 @@ Install ShopRefresh and its dependencies on **every player's PC**. Overtime is o
 
 Startup verified on Windows x64 with game version 1.0.3. Multiplayer tests used simulated peers. Live multiplayer and other game versions remain unverified.
 
-[Unreleased]: https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/releases/tag/v1.0.0
