@@ -8,12 +8,17 @@ namespace BepInEx {
  namespace Configuration{
  public class ConfigFile{
  public System.Collections.Generic.Dictionary<string,object> entries=new();
- public ConfigEntry<T> Bind<T>(string s,string k,T v,ConfigDescription d){var e=new ConfigEntry<T>{Value=v};entries[k]=e;return e;}
+ public ConfigEntry<T> Bind<T>(string s,string k,T v,ConfigDescription d){var e=new ConfigEntry<T>{Value=v,Rule=d.Rule};entries[k]=e;return e;}
  }
- public class ConfigEntry<T>{public T Value;}
- public class ConfigDescription{public ConfigDescription(string s,object o){}}
+ public class ConfigEntry<T>{public T Value;public object Rule;}
+ public class ConfigDescription{public object Rule;public ConfigDescription(string s,object o){Rule=o;}}
  public class AcceptableValueList<T>{public AcceptableValueList(params T[] v){}}
- public class AcceptableValueRange<T>{public AcceptableValueRange(T a,T b){}}
+ public abstract class AcceptableValueBase{
+ protected AcceptableValueBase(Type t){}
+ public abstract object Clamp(object value);
+ public abstract bool IsValid(object value);
+ public abstract string ToDescriptionString();
+ }
  }
 }
 namespace HarmonyLib {
@@ -73,6 +78,14 @@ public static class TestShop {
  var plugin=new ShopRefresh();plugin.Load();
  var mode=(ConfigEntry<string>)plugin.Config.entries["刷新模式"];
  var price=(ConfigEntry<int>)plugin.Config.entries["额外刷新价格"];
+ check(mode.Rule is AcceptableValueList<string>,"mode selector");
+ foreach(var key in new[]{"额外刷新价格","每班初始刷新次数"}){
+    var rule=(AcceptableValueBase)((ConfigEntry<int>)plugin.Config.entries[key]).Rule;
+    int max=key=="额外刷新价格"?10000:999;
+    check(rule.GetType().GetProperty("MinValue")==null && rule.GetType().GetProperty("MaxValue")==null,"editable row");
+    check(rule.IsValid(0)&&rule.IsValid(max)&&!rule.IsValid(-1)&&!rule.IsValid(max+1)&&!rule.IsValid("abc"),"validation");
+    check((int)rule.Clamp(-1)==0&&(int)rule.Clamp(37)==37&&(int)rule.Clamp(max+1)==max,"integer bounds");
+ }
  s.refreshes=1;ShopRefresh.Tick();check(click()&&s.money==100,"native");
  s.refreshes=0;ShopRefresh.Tick();check(p.refreshesText.text=="$50","label");
  s.money=49;check(!click()&&p.count==0,"poor");

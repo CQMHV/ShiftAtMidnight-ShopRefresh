@@ -9,7 +9,7 @@ using Fusion;
 using Fusion.Sockets;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
-[BepInPlugin(Id, "ShopRefresh", "1.0.0")]
+[BepInPlugin(Id, "ShopRefresh", "1.0.1")]
 [BepInDependency("IceBoxStudio.ShiftAtMidnight.ModSettingsMenu")]
 public sealed class ShopRefresh : BasePlugin
 {
@@ -25,18 +25,30 @@ public sealed class ShopRefresh : BasePlugin
     static Harmony patches;
     static BepInEx.Logging.ManualLogSource logger;
 
+    // ModSettingsMenu treats public MinValue/MaxValue properties as a slider request.
+    // Keep integer validation in BepInEx while using the menu's editable input row.
+    sealed class IntegerInput : AcceptableValueBase
+    {
+        readonly int limit;
+
+        public IntegerInput(int limit) : base(typeof(int)) => this.limit = limit;
+        public override object Clamp(object value) => Math.Clamp((int)value, 0, limit);
+        public override bool IsValid(object value) => value is int n && n >= 0 && n <= limit;
+        public override string ToDescriptionString() => $"# Acceptable value range: From 0 to {limit}";
+    }
+
     public override void Load()
     {
         logger = Log;
         const string group = "房主设置";
         mode = Config.Bind(group, "刷新模式", Paid, new ConfigDescription("默认先用完原版次数，再用店铺余额购买。自定义次数用完即止。",
             new AcceptableValueList<string>("原版", Paid, Custom, Free)));
-        price = Config.Bind(group, "额外刷新价格", 50, new ConfigDescription("每次额外刷新的美元价格。设为 0 即免费。",
-            new AcceptableValueRange<int>(0, 10000)));
-        initial = Config.Bind(group, "每班初始刷新次数", 3, new ConfigDescription("只在自定义次数模式下于每班开始时设置一次。",
-            new AcceptableValueRange<int>(0, 999)));
+        price = Config.Bind(group, "额外刷新价格", 50, new ConfigDescription("输入 0 至 10000 的整数，单位为美元。设为 0 即免费。",
+            new IntegerInput(10000)));
+        initial = Config.Bind(group, "每班初始刷新次数", 3, new ConfigDescription("输入 0 至 999 的整数。仅在自定义次数模式下于每班开始时生效。",
+            new IntegerInput(999)));
         ModSettingsRegistry.Register(Id, new ModSettingsModOptions {
-            Name = "商店刷新", Description = "本局以房主设置为准。队友修改设置仅在自己当房主时生效。", Version = "1.0.0" });
+            Name = "商店刷新", Description = "本局以房主设置为准。队友修改设置仅在自己当房主时生效。", Version = "1.0.1" });
         patches = new Harmony(Id);
         patches.Patch(AccessTools.Method(typeof(NetworkEvents), "Fusion_INetworkRunnerCallbacks_OnReliableDataReceived"),
             prefix: new HarmonyMethod(typeof(ShopRefresh), nameof(Receive)));
