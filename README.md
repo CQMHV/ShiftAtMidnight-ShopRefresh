@@ -1,6 +1,6 @@
 # ShopRefresh for Shift At Midnight
 
-[简体中文](https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/blob/main/README.zh-CN.md) · [Changelog](https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/blob/main/CHANGELOG.md)
+[Simplified Chinese](https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/blob/main/README.zh-CN.md) · [Changelog](https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/blob/main/CHANGELOG.md)
 
 Keep using the shop's refresh button after the free rolls run out. By default, each extra refresh costs **$50 from the shared store balance**. The price appears in place of the remaining count. Insufficient funds leave the shop unchanged.
 
@@ -15,16 +15,16 @@ Verify that `BepInEx/plugins/ShopRefresh/ShopRefresh.dll` exists and the BepInEx
 
 ## Host settings
 
-Open **Mod Settings → 商店刷新 → 房主设置**. The in-game labels are in Simplified Chinese. Choose a mode under **刷新模式**.
+Open **Mod Settings → ShopRefresh → Refresh mode**. Settings and alerts follow the game language. Keep `ShopRefresh.Localization.json` next to the plugin DLL.
 
 Type a whole number in the price or count field and click outside it to save. Enter prices as digits only, without a dollar sign or commas.
 
 | Mode | Effect |
 | --- | --- |
-| 用完后购买 | Keep vanilla rolls, then pay per refresh. Set 额外刷新价格 to $0–$10,000. Zero makes extra rolls free. |
-| 原版 | Stop when vanilla rolls run out. |
-| 自定义次数 | Set 每班初始刷新次数 to 0–999 before the shift starts. The default is 3. No paid rolls after that. |
-| 无限刷新 | Keep refreshing for free. |
+| Pay after free refreshes | Keep vanilla rolls, then pay per refresh. Set **Extra refresh price** to $0–$10,000. Zero makes extra rolls free. |
+| Game default | Stop when vanilla rolls run out. |
+| Custom limit | Set **Starting refreshes per shift** to 0–999 before the shift starts. The default is 3. No paid rolls after that. |
+| Unlimited | Keep refreshing for free. |
 
 Guest settings only take effect when that player hosts. The config file is `BepInEx/config/CQMHV.ShiftAtMidnight.ShopRefresh.cfg`.
 

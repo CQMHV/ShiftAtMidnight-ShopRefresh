@@ -4,6 +4,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Settings, mode options and shop alerts follow all nine game languages. Keep `ShopRefresh.Localization.json` beside the plugin DLL.
+- Configuration keys and mode values now use fixed English identifiers. Previous settings do not carry over. Check the host settings before starting a shift.
+
 ## [1.0.1] - 2026-12-17
 
 ### Changed
