@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <NuGetAudit>false</NuGetAudit>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(BepRoot)/plugins/ShiftAtMidnightLocalizationAPI/ShiftAtMidnightLocalizationAPI.dll" Private="false" />

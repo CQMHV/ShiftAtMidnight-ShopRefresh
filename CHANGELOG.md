@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-17
+
 ### Added
 
 - Reset individual host settings without changing the other options or clearing the current shift's extra refresh count.
@@ -36,6 +38,7 @@ Install ShopRefresh and its dependencies on **every player's PC**. Overtime is o
 
 Startup verified on Windows x64 with game version 1.0.3. Multiplayer tests used simulated peers. Live multiplayer and other game versions remain unverified.
 
-[Unreleased]: https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/releases/tag/v1.0.0

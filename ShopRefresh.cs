@@ -11,7 +11,7 @@ using Fusion;
 using Fusion.Sockets;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
-[BepInPlugin(Id, "ShopRefresh", "1.0.1")]
+[BepInPlugin(Id, "ShopRefresh", "1.1.0")]
 [BepInDependency(ShiftAtMidnightLocalizationAPI.PluginInfo.PLUGIN_GUID)]
 [BepInDependency("IceBoxStudio.ShiftAtMidnight.ModSettingsMenu")]
 public sealed class ShopRefresh : BasePlugin
@@ -60,7 +60,7 @@ public sealed class ShopRefresh : BasePlugin
         text.RegisterConfigDescription(increment, "incrementHelp");
         text.RegisterConfigDescription(initial, "initialHelp");
         ModSettingsRegistry.Register(Id, new ModSettingsModOptions {
-            Name = "ShopRefresh", Description = "The host sets the refresh rules. Your settings apply when you host.", Version = "1.0.1" });
+            Name = "ShopRefresh", Description = "The host sets the refresh rules. Your settings apply when you host.", Version = "1.1.0" });
         patches = new Harmony(Id);
         var menu = typeof(ModSettingsRegistry).Assembly;
         patches.Patch(AccessTools.Method(menu.GetType("ModSettingsMenu.Runtime.DescriptionLayout", true), "Apply"),
