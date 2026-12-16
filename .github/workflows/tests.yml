@@ -1,0 +1,27 @@
+name: ShopRefresh checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Simulate shop and multiplayer behavior
+        shell: pwsh
+        run: ./Test.ps1
+      - name: Check release notes and tracked files
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content ShopRefresh.csproj -Raw)).Project.PropertyGroup.Version
+          ./Get-ReleaseNotes.ps1 -Version $version
+          if (git ls-files | Where-Object { $_ -match '\.(dll|pdb|exe|zip|cfg|log)$' }) { throw 'Unexpected binary or local file' }

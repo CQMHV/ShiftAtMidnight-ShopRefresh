@@ -1,0 +1,22 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-17
+
+### Added
+
+- Keep refreshing the shop at $50 per roll after the original allowance runs out. The host can set the price to zero for free extra rolls.
+- Choose vanilla, paid, fixed-count or unlimited refreshes in Mod Settings → 商店刷新.
+- Share the host's price and store expenses over Fusion. The host checks the balance and rejects stale requests.
+
+### Installation
+
+Install ShopRefresh and its dependencies on **every player's PC**. Overtime is optional. The menu uses Simplified Chinese. See the [installation guide and English menu key](https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/blob/v1.0.0/README.md).
+
+Startup verified on Windows x64 with game version 1.0.3. Multiplayer tests used simulated peers. Live multiplayer and other game versions remain unverified.
+
+[Unreleased]: https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/CQMHV/ShiftAtMidnight-ShopRefresh/releases/tag/v1.0.0
