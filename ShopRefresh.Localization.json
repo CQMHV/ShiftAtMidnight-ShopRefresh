@@ -1,5 +1,6 @@
 {
     "ENGLISH": {
+        "reset": "Reset",
         "mode": "Refresh mode",
         "price": "Base refresh price",
         "increment": "Price increase",
@@ -18,6 +19,7 @@
         "balance": "Not enough money in the shop."
     },
     "SIMPLIFIED CHINESE": {
+        "reset": "恢复默认",
         "mode": "刷新模式",
         "price": "额外刷新基础价格",
         "increment": "每次涨价金额",
@@ -36,6 +38,7 @@
         "balance": "店铺余额不足"
     },
     "TRADITIONAL CHINESE": {
+        "reset": "還原預設",
         "mode": "刷新模式",
         "price": "額外刷新起價",
         "increment": "每次漲價金額",
@@ -54,6 +57,7 @@
         "balance": "商店餘額不足"
     },
     "JAPANESE": {
+        "reset": "初期値に戻す",
         "mode": "更新モード",
         "price": "追加更新の初期料金",
         "increment": "更新ごとの値上げ額",
@@ -72,6 +76,7 @@
         "balance": "店の残高が足りません"
     },
     "FRENCH": {
+        "reset": "Réinitialiser",
         "mode": "Mode de renouvellement",
         "price": "Prix de départ",
         "increment": "Hausse par renouvellement",
@@ -90,6 +95,7 @@
         "balance": "Solde du magasin insuffisant."
     },
     "RUSSIAN": {
+        "reset": "Сбросить",
         "mode": "Режим обновления",
         "price": "Начальная цена",
         "increment": "Прибавка к цене",
@@ -108,6 +114,7 @@
         "balance": "В кассе магазина недостаточно денег."
     },
     "GERMAN": {
+        "reset": "Zurücksetzen",
         "mode": "Aktualisierungsmodus",
         "price": "Startpreis",
         "increment": "Aufpreis pro Runde",
@@ -126,6 +133,7 @@
         "balance": "Zu wenig Geld in der Kasse."
     },
     "SPANISH": {
+        "reset": "Restablecer",
         "mode": "Modo de renovación",
         "price": "Precio inicial",
         "increment": "Aumento por renovación",
@@ -144,6 +152,7 @@
         "balance": "No hay suficiente dinero en la caja."
     },
     "BR PORTUGESE": {
+        "reset": "Restaurar",
         "mode": "Modo de atualização",
         "price": "Preço inicial",
         "increment": "Aumento por atualização",

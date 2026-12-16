@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Reset individual host settings without changing the other options or clearing the current shift's extra refresh count.
 - Hosts can set a price increase per successful extra refresh. The default price rises from $50 to $70, then $90. The whole team shares the count until the next shift. Set the increase to $0 for a fixed price.
 
 ### Changed

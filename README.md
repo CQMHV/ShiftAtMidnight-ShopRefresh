@@ -19,6 +19,8 @@ Open **Mod Settings → ShopRefresh → Refresh mode**. Settings and alerts foll
 
 Type a whole number in the price or count field and click outside it to save. Enter prices as digits only, without a dollar sign or commas.
 
+Use **Reset** beside a setting to restore just that setting. The defaults are **Pay after free refreshes**, **$50** base price, **$20** increase and **3** starting refreshes in custom mode. Resetting a setting keeps the current shift's extra refresh count.
+
 | Mode | Effect |
 | --- | --- |
 | Pay after free refreshes | Use regular rolls first. Set **Base refresh price** and **Price increase** independently from $0 to $10,000. |

@@ -17,6 +17,9 @@ Write-Output "Validated $($keys.Count) keys in $($languages.Count) languages."
 # Add-Type has no assembly location. Supply the source directory for the simulated plugin.
 $code=$source.Replace('typeof(ShopRefresh).Assembly.Location', '@"' + $PSScriptRoot + '/ShopRefresh.dll"')
 Add-Type -CompilerOptions '/nowarn:0649' -TypeDefinition ($code+@'
+static class ResetButton {
+ public static void Add(GameObject row,string caption,Action reset){row.reset=reset;row.caption=caption;}
+}
 namespace BepInEx {
  class BepInPlugin:System.Attribute{public BepInPlugin(params string[] x){}}
  [AttributeUsage(AttributeTargets.Class,AllowMultiple=true)] class BepInDependency:System.Attribute{public BepInDependency(string x){}}
@@ -25,9 +28,10 @@ namespace BepInEx {
  namespace Configuration{
  public class ConfigFile{
  public System.Collections.Generic.Dictionary<string,object> entries=new();
- public ConfigEntry<T> Bind<T>(string s,string k,T v,ConfigDescription d){var e=new ConfigEntry<T>{Value=v,Rule=d.Rule};entries[k]=e;return e;}
+ public ConfigEntry<T> Bind<T>(string s,string k,T v,ConfigDescription d){var e=new ConfigEntry<T>{Value=v,DefaultValue=v,Rule=d.Rule};entries[k]=e;return e;}
  }
- public class ConfigEntryBase{} public class ConfigEntry<T>:ConfigEntryBase{public T Value;public object Rule;}
+ public class ConfigEntryBase{public object DefaultValue,BoxedValue;}
+ public class ConfigEntry<T>:ConfigEntryBase{public T Value{get=>(T)BoxedValue;set=>BoxedValue=value;}public object Rule;}
  public class ConfigDescription{public object Rule;public ConfigDescription(string s,object o){Rule=o;}}
  public class AcceptableValueList<T>{public AcceptableValueList(params T[] v){}}
  public abstract class AcceptableValueBase{
@@ -59,7 +63,9 @@ namespace ModSettingsMenu.Runtime {
  public static class NativeUi {public static void SetRowTitle(GameObject row,string title)=>row.text=title;}
 }
 namespace TMPro {
+ public class TMP_InputField:UnityEngine.Object{public void SetTextWithoutNotify(string value)=>text=value;}
  public class TMP_Dropdown:UnityEngine.Object {
+ public int value;public void SetValueWithoutNotify(int index)=>value=index;
  public System.Collections.Generic.List<UnityEngine.Object> options=new(){new(),new(),new(),new()};
  public void RefreshShownValue(){}
  }
@@ -71,7 +77,8 @@ namespace ModSettingsMenu.Api{
 namespace UnityEngine{
  public static class Time{public static float unscaledTime;public static int frameCount;}
  public class Object{public static void Destroy(object x){}public static implicit operator bool(Object x)=>x!=null; public bool activeInHierarchy,interactable=true,Interacting=true,IsValid=true;public string text;public uint Raw=5;public Object Id=>this;}
- public class GameObject:Object{public GameObject(string s){} public TMPro.TMP_Dropdown dropdown=new();public T GetComponentInChildren<T>(bool inactive)=>(T)(object)dropdown;public T AddComponent<T>()where T:new()=>new T();}
+ public class GameObject:Object{public GameObject(string s){} public TMPro.TMP_Dropdown dropdown=new();public Action reset;public string caption;public TMPro.TMP_InputField input=new();
+ public T GetComponentInChildren<T>(bool inactive)=>typeof(T)==typeof(TMPro.TMP_InputField)?(T)(object)input:(T)(object)dropdown;public T AddComponent<T>()where T:new()=>new T();}
  namespace Events{public class UnityEventBase{}}
 }
 namespace Il2CppInterop.Runtime.InteropTypes.Arrays{public class Il2CppStructArray<T>{public T[] bytes;public Il2CppStructArray(T[] b){bytes=b;}}}
@@ -130,6 +137,25 @@ public static class TestShop {
  localize.Invoke(null,new object[]{row,increment});
  check(increment.Value==20&&row.text=="fr.increment","increment setting");
  check(mode.Rule is AcceptableValueList<string>,"mode selector");
+ var initial=(ConfigEntry<int>)plugin.Config.entries["StartingRefreshes"];
+ var addReset=typeof(ShopRefresh).GetMethod("AddReset",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
+ GameObject makeRow(ConfigEntryBase entry){
+    var target=new GameObject("Test");
+    addReset.Invoke(null,new object[]{target,entry});
+    return target;
+ }
+ check(makeRow(new ConfigEntry<int>()).reset==null,"other mods untouched");
+ var modeRow=makeRow(mode);var priceRow=makeRow(price);var incrementRow=makeRow(increment);var initialRow=makeRow(initial);
+ mode.Value="Custom";price.Value=75;increment.Value=7;initial.Value=9;
+ modeRow.reset();
+ check(modeRow.caption=="fr.reset"&&modeRow.dropdown.value==1&&mode.Value=="Paid"&&price.Value==75&&increment.Value==7&&initial.Value==9,"reset mode only");
+ priceRow.reset();
+ check(price.Value==50&&priceRow.input.text=="50"&&increment.Value==7&&initial.Value==9,"reset price only");
+ incrementRow.reset();
+ check(increment.Value==20&&incrementRow.input.text=="20"&&initial.Value==9,"reset increment only");
+ initialRow.reset();
+ check(initial.Value==3&&initialRow.input.text=="3","reset initial");
+
  foreach(var key in new[]{"ExtraPrice","PriceIncrement","StartingRefreshes"}){
     var rule=(AcceptableValueBase)((ConfigEntry<int>)plugin.Config.entries[key]).Rule;
     int max=key=="StartingRefreshes"?999:10000;
@@ -143,6 +169,9 @@ public static class TestShop {
  p.eodBus.activeInHierarchy=true;s.money=50;check(!click()&&p.count==0,"closed");
  p.eodBus.activeInHierarchy=false;check(!click()&&s.money==0&&p.count==1,"exact");
  check(p.refreshesText.text=="$70","price after first extra");
+ price.Value=10;increment.Value=3;ShopRefresh.Tick();
+ priceRow.reset();ShopRefresh.Tick();check(p.refreshesText.text=="$53","keep count and increment");
+ incrementRow.reset();ShopRefresh.Tick();check(p.refreshesText.text=="$70"&&s.money==0,"keep count and balance");
  Time.unscaledTime+=2;p.refreshBTN.interactable=true;price.Value=0;CurrentDayManager.Instance.curDay++;ShopRefresh.Tick();
  check(p.refreshesText.text=="fr.free","free label");
  LocalizationApi.Language="en";ShopRefresh.Tick();

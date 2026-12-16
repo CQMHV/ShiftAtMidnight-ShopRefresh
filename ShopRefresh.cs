@@ -64,7 +64,8 @@ public sealed class ShopRefresh : BasePlugin
         patches = new Harmony(Id);
         var menu = typeof(ModSettingsRegistry).Assembly;
         patches.Patch(AccessTools.Method(menu.GetType("ModSettingsMenu.Runtime.DescriptionLayout", true), "Apply"),
-            prefix: new HarmonyMethod(typeof(ShopRefresh), nameof(LocalizeRow)));
+            prefix: new HarmonyMethod(typeof(ShopRefresh), nameof(LocalizeRow)),
+            postfix: new HarmonyMethod(typeof(ShopRefresh), nameof(AddReset)));
         patches.Patch(AccessTools.Method(typeof(NetworkEvents), "Fusion_INetworkRunnerCallbacks_OnReliableDataReceived"),
             prefix: new HarmonyMethod(typeof(ShopRefresh), nameof(Receive)));
         patches.Patch(AccessTools.Method(typeof(PurchaseManager), nameof(PurchaseManager.Update)),
@@ -90,6 +91,26 @@ public sealed class ShopRefresh : BasePlugin
         if (!dropdown || dropdown.options.Count != Modes.Length) return;
         for (int i = 0; i < Modes.Length; i++) dropdown.options[i].text = L(Modes[i]);
         dropdown.RefreshShownValue();
+    }
+
+    static void AddReset(GameObject __0, ConfigEntryBase __1)
+    {
+        if (RowKey(__1) == null) return;
+        ResetButton.Add(__0, L("reset"), () =>
+        {
+            __1.BoxedValue = __1.DefaultValue;
+            if (__1 == mode)
+            {
+                var dropdown = __0.GetComponentInChildren<TMPro.TMP_Dropdown>(true);
+                dropdown.SetValueWithoutNotify(Array.IndexOf(Modes, mode.Value));
+                dropdown.RefreshShownValue();
+            }
+            else
+            {
+                var field = __0.GetComponentInChildren<TMPro.TMP_InputField>(true);
+                field.SetTextWithoutNotify(__1.BoxedValue.ToString());
+            }
+        });
     }
 
     public override bool Unload()
