@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using ShiftAtMidnightLocalizationAPI.Api;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP;
@@ -10,11 +12,15 @@ using Fusion.Sockets;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 [BepInPlugin(Id, "ShopRefresh", "1.0.1")]
+[BepInDependency(ShiftAtMidnightLocalizationAPI.PluginInfo.PLUGIN_GUID)]
 [BepInDependency("IceBoxStudio.ShiftAtMidnight.ModSettingsMenu")]
 public sealed class ShopRefresh : BasePlugin
 {
     const string Id = "CQMHV.ShiftAtMidnight.ShopRefresh";
-    const string Paid = "用完后购买", Free = "无限刷新", Custom = "自定义次数";
+    const string Paid = "Paid", Free = "Unlimited", Custom = "Custom";
+    static readonly string[] Modes = { "Original", Paid, Custom, Free };
+    static ModLocalizer text;
+    static string L(string key) => text.GetLocalizedText(key);
     static ConfigEntry<string> mode;
     static ConfigEntry<int> price, initial;
     static PurchaseManager current;
@@ -40,16 +46,22 @@ public sealed class ShopRefresh : BasePlugin
     public override void Load()
     {
         logger = Log;
-        const string group = "房主设置";
-        mode = Config.Bind(group, "刷新模式", Paid, new ConfigDescription("默认先用完原版次数，再用店铺余额购买。自定义次数用完即止。",
-            new AcceptableValueList<string>("原版", Paid, Custom, Free)));
-        price = Config.Bind(group, "额外刷新价格", 50, new ConfigDescription("输入 0 至 10000 的整数，单位为美元。设为 0 即免费。",
-            new IntegerInput(10000)));
-        initial = Config.Bind(group, "每班初始刷新次数", 3, new ConfigDescription("输入 0 至 999 的整数。仅在自定义次数模式下于每班开始时生效。",
-            new IntegerInput(999)));
+        text = LocalizationApi.For(Id);
+        text.RegisterJson(Path.Combine(Path.GetDirectoryName(typeof(ShopRefresh).Assembly.Location), "ShopRefresh.Localization.json"));
+        const string group = "Host";
+        mode = Config.Bind(group, "RefreshMode", Paid, new ConfigDescription(L("modeHelp"),
+            new AcceptableValueList<string>(Modes)));
+        price = Config.Bind(group, "ExtraPrice", 50, new ConfigDescription(L("priceHelp"), new IntegerInput(10000)));
+        initial = Config.Bind(group, "StartingRefreshes", 3, new ConfigDescription(L("initialHelp"), new IntegerInput(999)));
+        text.RegisterConfigDescription(mode, "modeHelp");
+        text.RegisterConfigDescription(price, "priceHelp");
+        text.RegisterConfigDescription(initial, "initialHelp");
         ModSettingsRegistry.Register(Id, new ModSettingsModOptions {
-            Name = "商店刷新", Description = "本局以房主设置为准。队友修改设置仅在自己当房主时生效。", Version = "1.0.1" });
+            Name = "ShopRefresh", Description = "The host sets the refresh rules. Your settings apply when you host.", Version = "1.0.1" });
         patches = new Harmony(Id);
+        var menu = typeof(ModSettingsRegistry).Assembly;
+        patches.Patch(AccessTools.Method(menu.GetType("ModSettingsMenu.Runtime.DescriptionLayout", true), "Apply"),
+            prefix: new HarmonyMethod(typeof(ShopRefresh), nameof(LocalizeRow)));
         patches.Patch(AccessTools.Method(typeof(NetworkEvents), "Fusion_INetworkRunnerCallbacks_OnReliableDataReceived"),
             prefix: new HarmonyMethod(typeof(ShopRefresh), nameof(Receive)));
         patches.Patch(AccessTools.Method(typeof(PurchaseManager), nameof(PurchaseManager.Update)),
@@ -57,6 +69,21 @@ public sealed class ShopRefresh : BasePlugin
         patches.Patch(AccessTools.Method(typeof(PurchaseManager), nameof(PurchaseManager.TryRefresh)),
             prefix: new HarmonyMethod(typeof(ShopRefresh), nameof(BeforeRefresh)));
         Log.LogInfo("ShopRefresh loaded");
+    }
+
+    // ModSettingsMenu localizes descriptions but uses the raw key and values for controls.
+    // Only change our visual labels. The dropdown listener stores the original value by index.
+    static void LocalizeRow(GameObject __0, ConfigEntryBase __1)
+    {
+        string key = __1 == mode ? "mode" : __1 == price ? "price" : __1 == initial ? "initial" : null;
+        if (key == null) return;
+        var ui = typeof(ModSettingsRegistry).Assembly.GetType("ModSettingsMenu.Runtime.NativeUi", true);
+        AccessTools.Method(ui, "SetRowTitle").Invoke(null, new object[] { __0, L(key) });
+        if (__1 != mode) return;
+        var dropdown = __0.GetComponentInChildren<TMPro.TMP_Dropdown>(true);
+        if (!dropdown || dropdown.options.Count != Modes.Length) return;
+        for (int i = 0; i < Modes.Length; i++) dropdown.options[i].text = L(Modes[i]);
+        dropdown.RefreshShownValue();
     }
 
     public override bool Unload()
@@ -119,7 +146,7 @@ public sealed class ShopRefresh : BasePlugin
             int cost = remaining > 0 ? -1 : Quote();
             if (cost >= 0)
             {
-                label = cost == 0 ? "免费" : "$" + cost;
+                label = cost == 0 ? L("free") : "$" + cost;
                 if (p.refreshesText.text != label) p.refreshesText.text = label;
             }
             else if (label != null)
@@ -146,14 +173,14 @@ public sealed class ShopRefresh : BasePlugin
             int cost = Quote();
             if (cost < 0) return true;
             if (!Computer.Instance || !Computer.Instance.Interacting || !p.refreshBTN.interactable) return false;
-            if (p.eodBus && p.eodBus.activeInHierarchy) { Alert("班次结束时无法刷新"); return false; }
+            if (p.eodBus && p.eodBus.activeInHierarchy) { Alert(L("ended")); return false; }
             if (current != p || cost != shown || label != p.refreshesText.text)
             {
                 Tick();
-                Alert("请确认刷新价格后再点击");
+                Alert(L("confirm"));
                 return false;
             }
-            if (cost > 0 && !(SaveManager.Instance.money >= cost)) { Alert("店铺余额不足"); return false; }
+            if (cost > 0 && !(SaveManager.Instance.money >= cost)) { Alert(L("balance")); return false; }
             if (Time.unscaledTime < blockedUntil) return false;
             if (p.HasStateAuthority) Buy(p, cost);
             else

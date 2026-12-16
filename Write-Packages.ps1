@@ -40,6 +40,7 @@ $license = Join-Path $PSScriptRoot 'LICENSE'
 $packages = [ordered]@{}
 $install = [ordered]@{
     "$plugin/ShopRefresh.dll" = $Dll
+    "$plugin/ShopRefresh.Localization.json" = Join-Path $PSScriptRoot 'ShopRefresh.Localization.json'
     "$plugin/LICENSE" = $license
 }
 $packages.GitHub = Write-ModArchive (Join-Path $OutputDirectory "$name-$Version-win-x64.zip") ($install + [ordered]@{

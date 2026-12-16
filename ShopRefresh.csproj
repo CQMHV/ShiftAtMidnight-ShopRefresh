@@ -5,6 +5,8 @@
     <Version>1.0.1</Version>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="$(BepRoot)/plugins/ShiftAtMidnightLocalizationAPI/ShiftAtMidnightLocalizationAPI.dll" Private="false" />
+    <None Update="ShopRefresh.Localization.json" CopyToOutputDirectory="PreserveNewest" />
     <Reference Include="$(BepRoot)/core/0Harmony.dll;$(BepRoot)/core/BepInEx.Core.dll;$(BepRoot)/core/BepInEx.Unity.IL2CPP.dll;$(BepRoot)/core/Il2CppInterop.Runtime.dll;$(BepRoot)/core/Il2CppInterop.Common.dll;$(BepRoot)/plugins/ModSettingsMenu/ModSettingsMenu.dll" Private="false" />
     <Interop Include="Assembly-CSharp;Fusion.Runtime;Fusion.Common;Fusion.Sockets;Il2Cppmscorlib;Il2CppSystem;UnityEngine.CoreModule;UnityEngine.UI;Unity.TextMeshPro" />
     <Reference Include="@(Interop->'$(BepRoot)/interop/%(Identity).dll')" Private="false" />
